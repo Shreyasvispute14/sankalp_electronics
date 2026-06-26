@@ -20,6 +20,10 @@
                 {% if session.role == 'admin' %}
                 <a class="btn btn-outline-warning me-2" href="/admin">Admin Panel</a>
                 {% endif %}
+                {% if session.user_id %}
+                <span class="nav-link text-white me-3">Hello, {{ session.user_name }}</span>
+                <a class="nav-link" href="/my-orders">My Orders</a> ...
+                {% endif %}
 
                 <a class="nav-link" href="/logout">Logout</a>
                 {% else %}
