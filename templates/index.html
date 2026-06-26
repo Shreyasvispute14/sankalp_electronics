@@ -14,6 +14,17 @@
         <div class="container">
             <a class="navbar-brand" href="/">Sankalp Electronics</a>
             <div class="navbar-nav ms-auto">
+                {% if session.user_id %}
+                <span class="nav-link text-white me-3">Hello, {{ session.user_name }}</span>
+
+                {% if session.role == 'admin' %}
+                <a class="btn btn-outline-warning me-2" href="/admin">Admin Panel</a>
+                {% endif %}
+
+                <a class="nav-link" href="/logout">Logout</a>
+                {% else %}
+                <a class="nav-link" href="/login">Login</a>
+                {% endif %}
                 <a class="nav-link active" href="/">Shop</a>
                 <a class="nav-link" href="/service">Book Service</a> <a href="/cart"
                     class="btn btn-outline-light position-relative ms-2">

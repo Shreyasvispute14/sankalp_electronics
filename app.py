@@ -1,12 +1,20 @@
 # app.py
-from flask import Flask, render_template, request, redirect, url_for, session, make_response
-from datetime import datetime
-from flask import Flask, render_template, request, redirect, url_for, session
+from flask import Flask, render_template, request, redirect, url_for, session, flash
 from config import db 
 from firebase_admin import firestore
+from werkzeug.security import generate_password_hash, check_password_hash
+from functools import wraps
 
 app = Flask(__name__)
 app.secret_key = 'sankalp_super_secret_key_2026' 
+def admin_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        # Check if user is logged in AND has the admin role
+        if 'user_id' not in session or session.get('role') != 'admin':
+            return "Access Denied: You do not have Super Admin privileges.", 403
+        return f(*args, **kwargs)
+    return decorated_function
 @app.route('/sitemap.xml', methods=['GET'])
 def sitemap():
     # 1. Define your static public pages
@@ -107,7 +115,64 @@ def book_service():
         db.collection('services').add(service_request)
         return render_template('service.html', success=True, cart_count=cart_count)
     return render_template('service.html', success=False, cart_count=cart_count)
+@app.route('/signup', methods=['GET', 'POST'])
+def signup():
+    if request.method == 'POST':
+        email = request.form.get('email')
+        password = request.form.get('password')
+        name = request.form.get('name')
 
+        # Check if user already exists
+        users_ref = db.collection('users').where('email', '==', email).stream()
+        if len(list(users_ref)) > 0:
+            return render_template('signup.html', error="Email already exists.")
+
+        # Encrypt the password and save the new user
+        hashed_password = generate_password_hash(password)
+        new_user = {
+            "name": name,
+            "email": email,
+            "password": hashed_password,
+            "role": "customer" # Default role is always customer
+        }
+        db.collection('users').add(new_user)
+        return redirect(url_for('login'))
+        
+    return render_template('signup.html')
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        email = request.form.get('email')
+        password = request.form.get('password')
+
+        # Find the user by email
+        users_ref = db.collection('users').where('email', '==', email).stream()
+        for doc in users_ref:
+            user_data = doc.to_dict()
+            # Verify the encrypted password
+            if check_password_hash(user_data['password'], password):
+                # Save user info in the session cookie
+                session['user_id'] = doc.id
+                session['user_name'] = user_data['name']
+                session['role'] = user_data.get('role', 'customer')
+                
+                # Redirect admins to dashboard, customers to homepage
+                if session['role'] == 'admin':
+                    return redirect(url_for('admin_dashboard'))
+                return redirect(url_for('home'))
+                
+        return render_template('login.html', error="Invalid email or password.")
+        
+    return render_template('login.html')
+
+@app.route('/logout')
+def logout():
+    # Clear the user's session
+    session.pop('user_id', None)
+    session.pop('user_name', None)
+    session.pop('role', None)
+    return redirect(url_for('home'))
 # --- NEW ADMIN ROUTES BELOW ---
 # Add this near your other routes
 @app.route('/product/<product_id>')
@@ -124,6 +189,7 @@ def product_detail(product_id):
     else:
         return "Product not found", 404
 @app.route('/admin')
+@admin_required    # <--- ADD THIS LINE HERE
 def admin_dashboard():
     # 1. Fetch all Orders
     orders_docs = db.collection('orders').order_by('order_date', direction=firestore.Query.DESCENDING).stream()
@@ -144,6 +210,7 @@ def admin_dashboard():
     return render_template('admin.html', orders=orders_list, services=services_list)
 
 @app.route('/admin/add-product', methods=['POST'])
+@admin_required    # <--- ADD THIS LINE HERE
 def admin_add_product():
     # Capture data from the product creation form
     new_product = {
