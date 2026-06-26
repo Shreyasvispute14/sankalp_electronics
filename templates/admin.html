@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Sankalp Electronics</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm mb-4">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="/admin">Sankalp Control Room</a>
+            <a href="/" class="btn btn-sm btn-outline-light">View Main Website</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <ul class="nav nav-pills nav-fill mb-4 p-1 bg-white rounded shadow-sm" id="adminTabs" role="tablist">
+            <li class="nav-item">
+                <button class="nav-link active py-2" id="orders-tab" data-bs-toggle="tab" data-bs-target="#orders-pane"
+                    type="button">
+                    Product Orders ({{ orders|length }})
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link py-2" id="services-tab" data-bs-toggle="tab" data-bs-target="#services-pane"
+                    type="button">
+                    Service Requests ({{ services|length }})
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link py-2" id="add-product-tab" data-bs-toggle="tab"
+                    data-bs-target="#add-product-pane" type="button">
+                    ➕ Add New Product
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content" id="adminTabsContent">
+
+            <div class="tab-pane fade show active" id="orders-pane" role="tabpanel">
+                <div class="card shadow-sm border-0">
+                    <div class="card-body p-4">
+                        <h4 class="card-title mb-3">Customer Orders</h4>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Customer Info</th>
+                                        <th>Purchased Items</th>
+                                        <th>Total Amount</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for order in orders %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ order.customer_name }}</strong><br>
+                                            <small class="text-muted">{{ order.phone }}</small><br>
+                                            <small class="text-muted">{{ order.delivery_address }}</small>
+                                        </td>
+                                        <td>
+                                            <ul class="list-unstyled mb-0">
+                                                {% for item in order['items'] %}
+                                                <li>• {{ item.name }} (₹{{ item.price }})</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </td>
+                                        <td class="fw-bold text-success">₹{{ order.total_amount }}</td>
+                                        <td><span class="badge bg-primary">{{ order.status }}</span></td>
+                                    </tr>
+                                    {% else %}
+                                    <tr>
+                                        <td colspan="4" class="text-center text-muted p-4">No product orders received
+                                            yet.</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="services-pane" role="tabpanel">
+                <div class="card shadow-sm border-0">
+                    <div class="card-body p-4">
+                        <h4 class="card-title mb-3">Repair & Installation Bookings</h4>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Customer Details</th>
+                                        <th>Appliance / Device</th>
+                                        <th>Issue Description</th>
+                                        <th>Target Date</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for svc in services %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ svc.customer_name }}</strong><br>
+                                            <small class="text-muted">{{ svc.phone }}</small>
+                                        </td>
+                                        <td><span class="badge bg-secondary">{{ svc.device_model }}</span></td>
+                                        <td>{{ svc.issue_description }}</td>
+                                        <td>{{ svc.preferred_date }}</td>
+                                        <td><span class="badge bg-warning text-dark">{{ svc.status }}</span></td>
+                                    </tr>
+                                    {% else %}
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted p-4">No repair jobs booked yet.
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="add-product-pane" role="tabpanel">
+                <div class="card shadow-sm border-0" style="max-width: 700px; margin: 0 auto;">
+                    <div class="card-body p-4">
+                        <h4 class="card-title mb-4 text-center">Add Product to Global Catalog</h4>
+                        <form action="/admin/add-product" method="POST">
+                            <div class="row mb-3">
+                                <div class="col-md-8">
+                                    <label class="form-label">Product Name</label>
+                                    <input type="text" class="form-control" name="name" required
+                                        placeholder="e.g., Ultra Clean Microwave Oven">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Price (INR)</label>
+                                    <input type="number" class="form-control" name="price" required placeholder="12500">
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Category</label>
+                                <select class="form-select" name="category">
+                                    <option value="Televisions">Televisions</option>
+                                    <option value="Home Appliances">Home Appliances</option>
+                                    <option value="Audio Systems">Audio Systems</option>
+                                    <option value="Spares & Accessories">Spares & Accessories</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Product Image URL</label>
+                                <input type="url" class="form-control" name="image_url" required
+                                    placeholder="https://images.unsplash.com/... or hosted image path">
+                            </div>
+                            <div class="mb-4">
+                                <label class="form-label">Public Specifications / Description</label>
+                                <textarea class="form-control" name="description" rows="4" required
+                                    placeholder="Detail the warranty, sizing, and key electronic parameters..."></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-dark w-100 py-2">Publish Product Live</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>
